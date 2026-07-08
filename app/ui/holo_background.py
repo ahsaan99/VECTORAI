@@ -1,30 +1,28 @@
 """
 app/ui/holo_background.py
 
-Custom-painted background: a dark vignette over a faint perspective grid,
-like a holographic projection floor. Used behind the voice orb to give
-depth without needing a real 3D/OpenGL stack.
+Paints the "holographic projection" backdrop: a deep-space gradient,
+a perspective grid floor that recedes toward a glowing horizon line,
+and a drifting scan-line. Pure QPainter - no images required.
+Sits behind all real UI content as the central widget's background.
 """
 
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QPainter, QPen, QRadialGradient, QLinearGradient, QColor
+from PySide6.QtCore import QTimer, QRectF
+from PySide6.QtGui import QPainter, QColor, QLinearGradient, QPen, QRadialGradient
 from PySide6.QtWidgets import QWidget
-
-from app.ui.holo_colors import BG_DEEP, GRID_LINE, CYAN_SOFT
 
 
 class HoloBackground(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._offset = 0.0
+        self._phase = 0.0  # animates the grid + scanline drifting
 
-        # Slowly scroll the grid to sell the "alive hologram" feel.
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._tick)
-        self._timer.start(40)
+        self._timer.start(50)  # ~20 fps, plenty for a subtle drift
 
     def _tick(self):
-        self._offset = (self._offset + 0.6) % 40
+        self._phase = (self._phase + 0.01) % 1.0
         self.update()
 
     def paintEvent(self, event):
@@ -32,47 +30,63 @@ class HoloBackground(QWidget):
         painter.setRenderHint(QPainter.Antialiasing)
 
         w, h = self.width(), self.height()
+        horizon_y = h * 0.62
 
-        # Deep space base
-        painter.fillRect(self.rect(), BG_DEEP)
+        # --- Deep space vertical gradient ---
+        bg = QLinearGradient(0, 0, 0, h)
+        bg.setColorAt(0.0, QColor("#0a0c14"))
+        bg.setColorAt(0.55, QColor("#0d111c"))
+        bg.setColorAt(1.0, QColor("#05070c"))
+        painter.fillRect(self.rect(), bg)
 
-        # Soft radial glow near the center/lower area (where the orb sits)
-        glow = QRadialGradient(w * 0.5, h * 0.62, max(w, h) * 0.55)
-        glow.setColorAt(0.0, CYAN_SOFT)
-        glow.setColorAt(1.0, BG_DEEP)
-        painter.fillRect(self.rect(), glow)
+        # --- Horizon glow ---
+        glow = QRadialGradient(w / 2, horizon_y, w * 0.6)
+        glow.setColorAt(0.0, QColor(0, 229, 255, 55))
+        glow.setColorAt(0.5, QColor(0, 229, 255, 18))
+        glow.setColorAt(1.0, QColor(0, 229, 255, 0))
+        painter.fillRect(QRectF(0, horizon_y - 140, w, 280), glow)
 
-        # Perspective floor grid (horizontal lines converging toward a
-        # horizon, vertical lines fanning out slightly)
-        horizon_y = h * 0.42
-        floor_h = h - horizon_y
-
-        pen = QPen(GRID_LINE)
-        pen.setWidthF(1.0)
+        # --- Horizon line ---
+        pen = QPen(QColor(0, 229, 255, 160))
+        pen.setWidthF(1.4)
         painter.setPen(pen)
+        painter.drawLine(0, int(horizon_y), w, int(horizon_y))
 
-        # Horizontal lines, denser near the horizon, spaced out lower down
-        n_lines = 14
-        for i in range(n_lines):
-            t = (i + (self._offset / 40.0)) / n_lines
-            t = t % 1.0
-            y = horizon_y + (t ** 2) * floor_h
-            if y > h:
-                continue
-            painter.drawLine(0, int(y), w, int(y))
-
-        # Vertical fan lines from a vanishing point above the horizon
-        vanish_x, vanish_y = w * 0.5, horizon_y - h * 0.15
-        n_verticals = 16
-        for i in range(n_verticals + 1):
-            t = i / n_verticals
+        # --- Perspective floor grid (below horizon) ---
+        vanish_x = w / 2
+        n_rays = 14
+        for i in range(n_rays + 1):
+            t = i / n_rays
             x_bottom = t * w
-            painter.drawLine(int(vanish_x), int(vanish_y), int(x_bottom), h)
+            pen = QPen(QColor(0, 229, 255, 30))
+            pen.setWidthF(1.0)
+            painter.setPen(pen)
+            painter.drawLine(int(x_bottom), h, int(vanish_x), int(horizon_y))
 
-        # Top vignette so the grid fades into darkness up top
-        transparent = QColor(BG_DEEP)
-        transparent.setAlpha(0)
-        vgrad = QLinearGradient(0, 0, 0, horizon_y)
-        vgrad.setColorAt(0.0, BG_DEEP)
-        vgrad.setColorAt(1.0, transparent)
-        painter.fillRect(0, 0, w, int(horizon_y), vgrad)
+        n_rungs = 9
+        for j in range(1, n_rungs + 1):
+            drift = (j / n_rungs + self._phase) % 1.0
+            eased = drift ** 2.2
+            y = h - eased * (h - horizon_y)
+            alpha = max(10, int(70 * (1 - eased)))
+            pen = QPen(QColor(0, 229, 255, alpha))
+            pen.setWidthF(1.0)
+            painter.setPen(pen)
+            half_width = (w / 2) * (1 - eased * 0.85)
+            painter.drawLine(int(vanish_x - half_width), int(y),
+                              int(vanish_x + half_width), int(y))
+
+        # --- Faint magenta accent glow, upper corner ---
+        accent = QRadialGradient(w * 0.85, h * 0.08, w * 0.35)
+        accent.setColorAt(0.0, QColor(255, 0, 229, 22))
+        accent.setColorAt(1.0, QColor(255, 0, 229, 0))
+        painter.fillRect(self.rect(), accent)
+
+        # --- Drifting scanline ---
+        scan_y = self._phase * h
+        scan_pen = QPen(QColor(0, 229, 255, 20))
+        scan_pen.setWidthF(2.0)
+        painter.setPen(scan_pen)
+        painter.drawLine(0, int(scan_y), w, int(scan_y))
+
+        painter.end()

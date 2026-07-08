@@ -3,13 +3,16 @@ app/ui/right_panel.py
 
 Right-hand panel showing live system stats (CPU / RAM / Battery / Network)
 and a notifications list. Uses psutil when available; otherwise falls
-back to placeholder values so the UI still runs standalone.
+back to placeholder values so the UI still runs standalone. Carries a
+faint edge glow to match the sidebar's holo-glass look.
 """
 
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QLabel, QProgressBar, QListWidget, QListWidgetItem
 )
+
+from app.ui.effects import add_glow
 
 try:
     import psutil
@@ -45,7 +48,7 @@ class RightPanel(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("RightPanel")
-        self.setFixedWidth(220)
+        self.setFixedWidth(230)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 20, 16, 20)
@@ -78,6 +81,9 @@ class RightPanel(QWidget):
 
         self._seed_notifications()
         self._start_stat_updates()
+
+        # Subtle glow along the panel's edge, mirroring the sidebar
+        add_glow(self, color="#00e5ff", blur=20, x_offset=-2, y_offset=0)
 
     def _seed_notifications(self):
         placeholders = [

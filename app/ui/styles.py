@@ -1,178 +1,177 @@
 """
 app/ui/styles.py
 
-Central stylesheet for Vector AI Assistant's dark theme.
-Keeping this in one place makes it easy to re-skin the app later.
+Holographic dark theme for Vector AI Assistant:
+translucent "glass" panels, neon cyan/magenta borders, and a
+monospaced sci-fi typeface. Pairs with HoloBackground (painted grid)
+and effects.py (glow shadows) for the full 3D-hologram feel.
 """
 
-STYLESHEET = """
-#Central {
-    background-color: #050810;
-}
+FONT_STACK = "'Consolas', 'Cascadia Mono', 'Courier New', monospace"
+
+STYLESHEET = f"""
+* {{
+    font-family: {FONT_STACK};
+}}
+
+#Central {{
+    background: transparent;
+}}
 
 /* ---------- Top bar ---------- */
-#TopBar {
-    background-color: rgba(10, 14, 24, 0.85);
-    border-bottom: 1px solid rgba(64, 220, 255, 60);
-}
-#AppTitle {
-    color: #e8fbff;
-    font-size: 18px;
-    font-weight: 600;
+#TopBar {{
+    background-color: rgba(10, 14, 22, 160);
+    border-bottom: 1px solid rgba(0, 229, 255, 90);
+}}
+#AppTitle {{
+    color: #7CF9FF;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 3px;
+}}
+#UserLabel, #ClockLabel {{
+    color: #8fd6e8;
+    font-size: 12px;
     letter-spacing: 1px;
-}
-#UserLabel, #ClockLabel {
-    color: #7fd8f2;
-    font-size: 13px;
-}
+}}
 
 /* ---------- Sidebar ---------- */
-#Sidebar {
-    background-color: rgba(8, 12, 20, 0.9);
-    border-right: 1px solid rgba(64, 220, 255, 50);
-}
-QPushButton#NavButton {
+#Sidebar {{
+    background-color: rgba(8, 12, 20, 140);
+    border-right: 1px solid rgba(0, 229, 255, 70);
+}}
+QPushButton#NavButton {{
     text-align: left;
-    padding: 10px 12px;
-    color: #8fa3b8;
-    background-color: transparent;
-    border: 1px solid transparent;
+    padding: 10px 14px;
+    color: #9fb4c4;
+    background-color: rgba(0, 229, 255, 8);
+    border: 1px solid rgba(0, 229, 255, 40);
     border-radius: 8px;
-    font-size: 14px;
-}
-QPushButton#NavButton:hover {
-    background-color: rgba(64, 220, 255, 18);
-    border: 1px solid rgba(64, 220, 255, 60);
-    color: #e8fbff;
-}
-QPushButton#NavButton:checked {
-    background-color: rgba(64, 220, 255, 28);
-    border: 1px solid #40dcff;
-    color: #e8fbff;
-    font-weight: 600;
-}
-
-/* ---------- Voice page (holographic assistant) ---------- */
-#VoicePageContent {
-    background-color: transparent;
-}
-#HoloStatus {
-    color: #d9f9ff;
-    font-size: 20px;
-    font-weight: 500;
-    letter-spacing: 2px;
-}
-QPushButton#MicButton {
-    background-color: rgba(64, 220, 255, 30);
-    border: 2px solid #40dcff;
-    border-radius: 32px;
-    font-size: 22px;
-    color: #e8fbff;
-}
-QPushButton#MicButton:hover {
-    background-color: rgba(64, 220, 255, 55);
-}
-QPushButton#MicButton:pressed {
-    background-color: rgba(64, 220, 255, 80);
-}
-#TranscriptPanel {
-    background-color: rgba(20, 30, 45, 0.55);
-    border: 1px solid rgba(64, 220, 255, 70);
-    border-radius: 14px;
-    padding: 16px 20px;
-    color: #cdeef7;
     font-size: 13px;
-}
+    letter-spacing: 1px;
+}}
+QPushButton#NavButton:hover {{
+    background-color: rgba(0, 229, 255, 25);
+    border: 1px solid rgba(0, 229, 255, 140);
+    color: #eafcff;
+}}
+QPushButton#NavButton:checked {{
+    background-color: qlineargradient(
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 229, 255, 70),
+        stop:1 rgba(255, 0, 229, 40)
+    );
+    border: 1px solid #00e5ff;
+    color: #ffffff;
+    font-weight: 700;
+}}
 
 /* ---------- Page stack / placeholder ---------- */
-#PageStack {
-    background-color: #14161c;
-}
-#PlaceholderLabel {
-    color: #6b7280;
+#PageStack {{
+    background: transparent;
+}}
+#PlaceholderLabel {{
+    color: #5c7a8a;
     font-size: 16px;
-}
+    letter-spacing: 2px;
+}}
 
 /* ---------- Chat area ---------- */
-#ChatArea {
-    background-color: #14161c;
-}
-#SectionTitle {
-    color: #8891a5;
+#ChatArea {{
+    background: transparent;
+}}
+#SectionTitle {{
+    color: #7CF9FF;
     font-size: 12px;
     font-weight: 700;
-    letter-spacing: 1px;
-}
-QListWidget#MessageList {
-    background-color: #1b1e27;
-    border: 1px solid #2a2e3a;
-    border-radius: 10px;
-    color: #e5e7eb;
-    padding: 8px;
+    letter-spacing: 3px;
+}}
+QListWidget#MessageList {{
+    background-color: rgba(6, 10, 18, 150);
+    border: 1px solid rgba(0, 229, 255, 70);
+    border-radius: 12px;
+    color: #d6f7ff;
+    padding: 10px;
     font-size: 13px;
-}
-QLineEdit#ChatInput {
-    background-color: #1b1e27;
-    border: 1px solid #2a2e3a;
+}}
+QListWidget#MessageList::item {{
+    padding: 6px 4px;
+    border-bottom: 1px solid rgba(0, 229, 255, 25);
+}}
+QLineEdit#ChatInput {{
+    background-color: rgba(6, 10, 18, 170);
+    border: 1px solid rgba(0, 229, 255, 90);
     border-radius: 8px;
     padding: 10px 12px;
-    color: #ffffff;
+    color: #eafcff;
     font-size: 13px;
-}
-QLineEdit#ChatInput:focus {
-    border: 1px solid #3a6df0;
-}
-QPushButton#SendButton {
-    background-color: #3a6df0;
+}}
+QLineEdit#ChatInput:focus {{
+    border: 1px solid #00e5ff;
+}}
+QPushButton#SendButton {{
+    background-color: qlineargradient(
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 #00b8d9, stop:1 #7a2fe0
+    );
     color: #ffffff;
     border: none;
     border-radius: 8px;
-    padding: 10px 18px;
-    font-weight: 600;
-}
-QPushButton#SendButton:hover {
-    background-color: #2f5bd1;
-}
+    padding: 10px 20px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}}
+QPushButton#SendButton:hover {{
+    background-color: qlineargradient(
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 #00e5ff, stop:1 #9a4dff
+    );
+}}
 
 /* ---------- Right panel ---------- */
-#RightPanel {
-    background-color: rgba(8, 12, 20, 0.9);
-    border-left: 1px solid rgba(64, 220, 255, 50);
-}
-#StatLabel {
-    color: #7fa8bd;
-    font-size: 12px;
-}
-QProgressBar {
-    background-color: rgba(64, 220, 255, 15);
-    border: 1px solid rgba(64, 220, 255, 40);
-    border-radius: 6px;
+#RightPanel {{
+    background-color: rgba(8, 12, 20, 140);
+    border-left: 1px solid rgba(0, 229, 255, 70);
+}}
+#StatLabel {{
+    color: #8fd6e8;
+    font-size: 11px;
+    letter-spacing: 1px;
+}}
+QProgressBar {{
+    background-color: rgba(0, 229, 255, 15);
+    border: 1px solid rgba(0, 229, 255, 60);
+    border-radius: 7px;
     text-align: center;
-    color: #e8fbff;
+    color: #eafcff;
     font-size: 10px;
-}
-QProgressBar::chunk {
-    background-color: #40dcff;
+}}
+QProgressBar::chunk {{
+    background-color: qlineargradient(
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 #00e5ff, stop:1 #ff00e5
+    );
     border-radius: 6px;
-}
-QListWidget#NotificationList {
-    background-color: rgba(20, 30, 45, 0.55);
-    border: 1px solid rgba(64, 220, 255, 50);
+}}
+QListWidget#NotificationList {{
+    background-color: rgba(6, 10, 18, 150);
+    border: 1px solid rgba(0, 229, 255, 60);
     border-radius: 8px;
-    color: #cdeef7;
-    font-size: 12px;
-    padding: 6px;
-}
+    color: #b9e6f0;
+    font-size: 11px;
+    padding: 8px;
+}}
 
 /* ---------- Status bar ---------- */
-QStatusBar#StatusBar {
-    background-color: rgba(10, 14, 24, 0.9);
-    border-top: 1px solid rgba(64, 220, 255, 50);
-    color: #7fd8f2;
-}
-QLabel#StatusItem {
-    color: #7fd8f2;
-    font-size: 12px;
-    padding: 0 10px;
-}
+QStatusBar#StatusBar {{
+    background-color: rgba(10, 14, 22, 180);
+    border-top: 1px solid rgba(0, 229, 255, 90);
+    color: #8fd6e8;
+}}
+QLabel#StatusItem {{
+    color: #8fd6e8;
+    font-size: 11px;
+    padding: 0 12px;
+    letter-spacing: 1px;
+}}
 """

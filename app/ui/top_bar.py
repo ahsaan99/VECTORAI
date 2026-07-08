@@ -2,11 +2,14 @@
 app/ui/top_bar.py
 
 Top bar for the Vector AI Assistant window.
-Shows the app name on the left, and the active user + live clock on the right.
+Shows the app name (with a slow pulsing neon glow) on the left,
+and the active user + live clock on the right.
 """
 
-from PySide6.QtCore import Qt, QTimer, QTime
+from PySide6.QtCore import QTimer, QTime
 from PySide6.QtWidgets import QWidget, QHBoxLayout, QLabel
+
+from app.ui.effects import add_pulsing_glow
 
 
 class TopBar(QWidget):
@@ -21,9 +24,11 @@ class TopBar(QWidget):
         layout.setContentsMargins(20, 0, 20, 0)
         layout.setSpacing(12)
 
-        # --- Left: app title ---
-        self.title_label = QLabel("Vector AI")
+        # --- Left: app title, glowing ---
+        self.title_label = QLabel("VECTOR AI")
         self.title_label.setObjectName("AppTitle")
+        add_pulsing_glow(self.title_label, color="#00e5ff",
+                          min_blur=8, max_blur=28, duration_ms=2200)
         layout.addWidget(self.title_label)
 
         layout.addStretch()

@@ -3,11 +3,14 @@ app/ui/sidebar.py
 
 Left navigation sidebar for Vector AI Assistant.
 Each entry is a checkable button; clicking one emits page_changed(name)
-so the main window can swap the center content.
+so the main window can swap the center content. The whole panel carries
+a faint cyan edge-glow to read as a floating "glass" holo panel.
 """
 
 from PySide6.QtCore import Signal, Qt
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QPushButton, QButtonGroup
+
+from app.ui.effects import add_glow
 
 NAV_ITEMS = [
     ("home", "🏠  Home"),
@@ -32,7 +35,7 @@ class Sidebar(QWidget):
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(10, 16, 10, 16)
-        layout.setSpacing(4)
+        layout.setSpacing(6)
 
         self._group = QButtonGroup(self)
         self._group.setExclusive(True)
@@ -51,3 +54,6 @@ class Sidebar(QWidget):
         # Default selection: Home
         first_button = self._group.buttons()[0]
         first_button.setChecked(True)
+
+        # Subtle glow along the panel's edge so it reads as a holo pane
+        add_glow(self, color="#00e5ff", blur=20, x_offset=2, y_offset=0)

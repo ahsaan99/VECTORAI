@@ -2,7 +2,7 @@
 main.py
 
 Entry point for Vector AI Assistant.
-Kept intentionally thin — all real UI logic lives in app/ui/.
+Kept intentionally thin - all real UI logic lives in app/ui/.
 """
 
 import sys

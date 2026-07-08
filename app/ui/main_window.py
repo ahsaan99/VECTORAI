@@ -1,20 +1,24 @@
 """
 app/ui/main_window.py
 
-Main application window for Vector AI Assistant.
-Assembles: TopBar, Sidebar, ChatArea (center, swappable), RightPanel, StatusBar.
+Main application window for Vector AI Assistant - holographic edition.
+Layers a painted HoloBackground (grid floor + glow horizon) behind the
+TopBar, Sidebar, ChatArea (center, swappable), RightPanel, and StatusBar,
+all of which use translucent "glass" panels so the grid shows through.
 """
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QStackedWidget, QLabel
+    QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QStackedWidget,
+    QLabel, QStackedLayout
 )
 
 from app.ui.top_bar import TopBar
 from app.ui.sidebar import Sidebar
 from app.ui.chat_area import ChatArea
-from app.ui.voice_page import VoicePage
 from app.ui.right_panel import RightPanel
+from app.ui.holo_background import HoloBackground
+from app.ui.effects import add_glow
 from app.ui.styles import STYLESHEET
 
 
@@ -24,8 +28,9 @@ class PlaceholderPage(QWidget):
     def __init__(self, title: str, parent=None):
         super().__init__(parent)
         layout = QVBoxLayout(self)
-        label = QLabel(f"{title}\n\n(coming soon)")
+        label = QLabel(f"[ {title.upper()} ]\n\nMODULE NOT YET ONLINE")
         label.setObjectName("PlaceholderLabel")
+        label.setAlignment(Qt.AlignCenter)
         layout.addWidget(label, alignment=Qt.AlignCenter)
 
 
@@ -33,27 +38,41 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Vector AI Assistant")
-        self.resize(1200, 750)
-        self.setMinimumSize(960, 600)
+        self.resize(1240, 780)
+        self.setMinimumSize(980, 620)
         self.setStyleSheet(STYLESHEET)
 
+        # --- Central widget stacks two layers: the painted holo floor
+        #     behind everything, and the real UI content on top. ---
         central = QWidget()
         central.setObjectName("Central")
         self.setCentralWidget(central)
 
-        root_layout = QVBoxLayout(central)
-        root_layout.setContentsMargins(0, 0, 0, 0)
-        root_layout.setSpacing(0)
+        stack_layout = QStackedLayout(central)
+        stack_layout.setStackingMode(QStackedLayout.StackAll)
+        stack_layout.setContentsMargins(0, 0, 0, 0)
+
+        self.background = HoloBackground()
+        stack_layout.addWidget(self.background)
+
+        content = QWidget()
+        content_layout = QVBoxLayout(content)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.setSpacing(0)
+        stack_layout.addWidget(content)
+
+        # Content must render above the background in the stack.
+        stack_layout.setCurrentWidget(content)
 
         # --- Top bar ---
         self.top_bar = TopBar(user_name="Boss")
-        root_layout.addWidget(self.top_bar)
+        content_layout.addWidget(self.top_bar)
 
         # --- Body: sidebar | center pages | right panel ---
         body = QWidget()
         body_layout = QHBoxLayout(body)
-        body_layout.setContentsMargins(0, 0, 0, 0)
-        body_layout.setSpacing(0)
+        body_layout.setContentsMargins(12, 12, 12, 12)
+        body_layout.setSpacing(12)
 
         self.sidebar = Sidebar()
         body_layout.addWidget(self.sidebar)
@@ -66,7 +85,7 @@ class MainWindow(QMainWindow):
         self.right_panel = RightPanel()
         body_layout.addWidget(self.right_panel)
 
-        root_layout.addWidget(body, stretch=1)
+        content_layout.addWidget(body, stretch=1)
 
         # --- Status bar ---
         self._build_status_bar()
@@ -77,16 +96,10 @@ class MainWindow(QMainWindow):
     def _build_pages(self):
         self._page_index = {}
 
-        # The holographic voice assistant is the primary experience —
-        # used for both "Home" and "Voice" in the sidebar.
-        self.voice_page = VoicePage()
-        self._add_page("home", self.voice_page)
-        self._add_page("voice", self.voice_page)
-
-        # Plain text chat kept as a secondary, opt-in view.
         self.chat_area = ChatArea()
         self._add_page("chat", self.chat_area)
-
+        self._add_page("home", PlaceholderPage("Home"))
+        self._add_page("voice", PlaceholderPage("Voice"))
         self._add_page("vision", PlaceholderPage("Vision"))
         self._add_page("gesture", PlaceholderPage("Gesture"))
         self._add_page("memory", PlaceholderPage("Memory"))
@@ -94,7 +107,7 @@ class MainWindow(QMainWindow):
         self._add_page("coding", PlaceholderPage("Coding"))
         self._add_page("settings", PlaceholderPage("Settings"))
 
-        self.pages.setCurrentWidget(self.voice_page)
+        self.pages.setCurrentWidget(self._page_index["home"])
 
     def _add_page(self, key: str, widget: QWidget):
         self._page_index[key] = widget
@@ -108,14 +121,18 @@ class MainWindow(QMainWindow):
     def _build_status_bar(self):
         status = self.statusBar()
         status.setObjectName("StatusBar")
-        status.showMessage("Ready")
+        status.showMessage("SYSTEM READY")
 
-        self._status_mic = QLabel("🎤 Ready")
-        self._status_camera = QLabel("📷 Camera")
-        self._status_ai = QLabel("🤖 Online")
-        self._status_net = QLabel("🌐 Connected")
+        self._status_mic = QLabel("🎤 MIC READY")
+        self._status_camera = QLabel("📷 CAMERA OFF")
+        self._status_ai = QLabel("🤖 AI ONLINE")
+        self._status_net = QLabel("🌐 CONNECTED")
 
         for lbl in (self._status_mic, self._status_camera,
                     self._status_ai, self._status_net):
             lbl.setObjectName("StatusItem")
             status.addPermanentWidget(lbl)
+
+        # A soft pulse on the "AI Online" indicator - the one status
+        # that should feel alive.
+        add_glow(self._status_ai, color="#00e5ff", blur=14)
