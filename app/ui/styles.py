@@ -76,6 +76,36 @@ QPushButton#NavButton:checked {{
     letter-spacing: 2px;
 }}
 
+/* ---------- Home / orb page ---------- */
+#HomePage {{
+    background: transparent;
+}}
+#OrbStatusLabel {{
+    color: #eafcff;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 4px;
+}}
+#OrbHint {{
+    color: #5c7a8a;
+    font-size: 11px;
+    letter-spacing: 1px;
+}}
+QPushButton#DemoButton {{
+    padding: 8px 16px;
+    color: #9fb4c4;
+    background-color: rgba(0, 229, 255, 10);
+    border: 1px solid rgba(0, 229, 255, 60);
+    border-radius: 16px;
+    font-size: 11px;
+    letter-spacing: 1px;
+}}
+QPushButton#DemoButton:hover {{
+    background-color: rgba(0, 229, 255, 30);
+    border: 1px solid #00e5ff;
+    color: #eafcff;
+}}
+
 /* ---------- Chat area ---------- */
 #ChatArea {{
     background: transparent;
@@ -158,6 +188,26 @@ QListWidget#NotificationList {{
     border: 1px solid rgba(0, 229, 255, 60);
     border-radius: 8px;
     color: #b9e6f0;
+    font-size: 11px;
+    padding: 8px;
+}}
+
+/* ---------- Developer console (F12) ---------- */
+#DevConsole {{
+    background-color: rgba(4, 6, 10, 235);
+    border-top: 1px solid #00e5ff;
+}}
+#DevConsoleTitle {{
+    color: #7CF9FF;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}}
+QPlainTextEdit#DevConsoleLog {{
+    background-color: rgba(0, 0, 0, 120);
+    border: 1px solid rgba(0, 229, 255, 40);
+    border-radius: 6px;
+    color: #7CF9FF;
     font-size: 11px;
     padding: 8px;
 }}

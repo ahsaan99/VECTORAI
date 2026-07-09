@@ -24,7 +24,6 @@ class TopBar(QWidget):
         layout.setContentsMargins(20, 0, 20, 0)
         layout.setSpacing(12)
 
-        # --- Left: app title, glowing ---
         self.title_label = QLabel("VECTOR AI")
         self.title_label.setObjectName("AppTitle")
         add_pulsing_glow(self.title_label, color="#00e5ff",
@@ -33,7 +32,6 @@ class TopBar(QWidget):
 
         layout.addStretch()
 
-        # --- Right: user + clock ---
         self.user_label = QLabel(f"👤 {self.user_name}")
         self.user_label.setObjectName("UserLabel")
         layout.addWidget(self.user_label)
@@ -48,8 +46,8 @@ class TopBar(QWidget):
         self._update_clock()
         timer = QTimer(self)
         timer.timeout.connect(self._update_clock)
-        timer.start(1000)  # update every second
-        self._timer = timer  # keep a reference alive
+        timer.start(1000)
+        self._timer = timer
 
     def _update_clock(self):
         now = QTime.currentTime().toString("h:mm AP")

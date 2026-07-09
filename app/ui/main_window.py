@@ -1,10 +1,12 @@
 """
 app/ui/main_window.py
 
-Main application window for Vector AI Assistant - holographic edition.
-Layers a painted HoloBackground (grid floor + glow horizon) behind the
-TopBar, Sidebar, ChatArea (center, swappable), RightPanel, and StatusBar,
-all of which use translucent "glass" panels so the grid shows through.
+Main application window for Vector AI Assistant.
+Layers a painted HoloBackground behind the TopBar, Sidebar, page
+stack (Home = orb centerpiece, Chat, etc.), RightPanel, and
+StatusBar. Also owns the AppManager (which discovers and loads
+plugins from app/plugins/) and the Developer Console overlay
+(F12 to toggle).
 """
 
 from PySide6.QtCore import Qt
@@ -15,11 +17,17 @@ from PySide6.QtWidgets import (
 
 from app.ui.top_bar import TopBar
 from app.ui.sidebar import Sidebar
+from app.ui.home_page import HomePage
 from app.ui.chat_area import ChatArea
 from app.ui.right_panel import RightPanel
 from app.ui.holo_background import HoloBackground
+from app.ui.dev_console import DevConsole
 from app.ui.effects import add_glow
 from app.ui.styles import STYLESHEET
+
+from app.core.app_manager import AppManager
+from app.core.event_bus import event_bus
+from app.core.events import MIC_STARTED, MIC_STOPPED, MIC_ERROR
 
 
 class PlaceholderPage(QWidget):
@@ -42,8 +50,6 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(980, 620)
         self.setStyleSheet(STYLESHEET)
 
-        # --- Central widget stacks two layers: the painted holo floor
-        #     behind everything, and the real UI content on top. ---
         central = QWidget()
         central.setObjectName("Central")
         self.setCentralWidget(central)
@@ -60,15 +66,11 @@ class MainWindow(QMainWindow):
         content_layout.setContentsMargins(0, 0, 0, 0)
         content_layout.setSpacing(0)
         stack_layout.addWidget(content)
-
-        # Content must render above the background in the stack.
         stack_layout.setCurrentWidget(content)
 
-        # --- Top bar ---
         self.top_bar = TopBar(user_name="Boss")
         content_layout.addWidget(self.top_bar)
 
-        # --- Body: sidebar | center pages | right panel ---
         body = QWidget()
         body_layout = QHBoxLayout(body)
         body_layout.setContentsMargins(12, 12, 12, 12)
@@ -87,18 +89,26 @@ class MainWindow(QMainWindow):
 
         content_layout.addWidget(body, stretch=1)
 
-        # --- Status bar ---
         self._build_status_bar()
 
-        # --- Wiring ---
         self.sidebar.page_changed.connect(self._on_nav_changed)
+
+        # --- Developer console overlay (F12) ---
+        self.dev_console = DevConsole(self)
+        self._position_dev_console()
+
+        # --- Plugin system: discovers and loads everything in app/plugins/ ---
+        self.app_manager = AppManager()
+        loaded = self.app_manager.load_plugins("app.plugins")
+        self.statusBar().showMessage(
+            f"SYSTEM READY — plugins loaded: {', '.join(loaded) if loaded else 'none'}"
+        )
 
     def _build_pages(self):
         self._page_index = {}
 
-        self.chat_area = ChatArea()
-        self._add_page("chat", self.chat_area)
-        self._add_page("home", PlaceholderPage("Home"))
+        self._add_page("home", HomePage())
+        self._add_page("chat", ChatArea())
         self._add_page("voice", PlaceholderPage("Voice"))
         self._add_page("vision", PlaceholderPage("Vision"))
         self._add_page("gesture", PlaceholderPage("Gesture"))
@@ -133,6 +143,23 @@ class MainWindow(QMainWindow):
             lbl.setObjectName("StatusItem")
             status.addPermanentWidget(lbl)
 
-        # A soft pulse on the "AI Online" indicator - the one status
-        # that should feel alive.
         add_glow(self._status_ai, color="#00e5ff", blur=14)
+
+        event_bus.subscribe(MIC_STARTED, lambda: self._status_mic.setText("🎤 LISTENING"))
+        event_bus.subscribe(MIC_STOPPED, lambda: self._status_mic.setText("🎤 MIC READY"))
+        event_bus.subscribe(MIC_ERROR, lambda _msg: self._status_mic.setText("🎤 MIC ERROR"))
+
+    # --- Developer console overlay geometry ---
+    def _position_dev_console(self):
+        console_height = 260
+        self.dev_console.setGeometry(0, self.height() - console_height, self.width(), console_height)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._position_dev_console()
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key_F12:
+            self.dev_console.toggle()
+        else:
+            super().keyPressEvent(event)

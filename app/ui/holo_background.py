@@ -15,11 +15,11 @@ from PySide6.QtWidgets import QWidget
 class HoloBackground(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._phase = 0.0  # animates the grid + scanline drifting
+        self._phase = 0.0
 
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._tick)
-        self._timer.start(50)  # ~20 fps, plenty for a subtle drift
+        self._timer.start(50)
 
     def _tick(self):
         self._phase = (self._phase + 0.01) % 1.0
@@ -32,27 +32,23 @@ class HoloBackground(QWidget):
         w, h = self.width(), self.height()
         horizon_y = h * 0.62
 
-        # --- Deep space vertical gradient ---
         bg = QLinearGradient(0, 0, 0, h)
         bg.setColorAt(0.0, QColor("#0a0c14"))
         bg.setColorAt(0.55, QColor("#0d111c"))
         bg.setColorAt(1.0, QColor("#05070c"))
         painter.fillRect(self.rect(), bg)
 
-        # --- Horizon glow ---
         glow = QRadialGradient(w / 2, horizon_y, w * 0.6)
         glow.setColorAt(0.0, QColor(0, 229, 255, 55))
         glow.setColorAt(0.5, QColor(0, 229, 255, 18))
         glow.setColorAt(1.0, QColor(0, 229, 255, 0))
         painter.fillRect(QRectF(0, horizon_y - 140, w, 280), glow)
 
-        # --- Horizon line ---
         pen = QPen(QColor(0, 229, 255, 160))
         pen.setWidthF(1.4)
         painter.setPen(pen)
         painter.drawLine(0, int(horizon_y), w, int(horizon_y))
 
-        # --- Perspective floor grid (below horizon) ---
         vanish_x = w / 2
         n_rays = 14
         for i in range(n_rays + 1):
@@ -76,13 +72,11 @@ class HoloBackground(QWidget):
             painter.drawLine(int(vanish_x - half_width), int(y),
                               int(vanish_x + half_width), int(y))
 
-        # --- Faint magenta accent glow, upper corner ---
         accent = QRadialGradient(w * 0.85, h * 0.08, w * 0.35)
         accent.setColorAt(0.0, QColor(255, 0, 229, 22))
         accent.setColorAt(1.0, QColor(255, 0, 229, 0))
         painter.fillRect(self.rect(), accent)
 
-        # --- Drifting scanline ---
         scan_y = self._phase * h
         scan_pen = QPen(QColor(0, 229, 255, 20))
         scan_pen.setWidthF(2.0)

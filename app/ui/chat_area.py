@@ -1,25 +1,27 @@
 """
 app/ui/chat_area.py
 
-Center chat area. Purely visual for now - no AI wiring.
-Displays messages in a scrollable list and has a text input + send button
-that simply echoes into the list, so the UI is fully interactive/testable
-before any real backend is connected. Message panel and input glow like
-holographic glass.
+Center chat area. Messages now flow through the real assistant
+pipeline: typing a message publishes VOICE_TEXT_RECEIVED - the exact
+same event a real microphone transcription fires - so typed chat and
+spoken commands are handled by AssistantService identically. This
+view just displays whatever the bus tells it happened; it never talks
+to the assistant directly.
 """
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QListWidget, QListWidgetItem,
     QLineEdit, QPushButton, QLabel
 )
 
 from app.ui.effects import add_glow
+from app.ui.orb_widget import OrbWidget, STATE_CONFIG
+from app.core.event_bus import event_bus
+from app.core.events import VOICE_TEXT_RECEIVED, AI_RESPONSE_READY
 
 
 class ChatArea(QWidget):
-    message_sent = Signal(str)
-
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("ChatArea")
@@ -28,9 +30,26 @@ class ChatArea(QWidget):
         layout.setContentsMargins(24, 18, 24, 18)
         layout.setSpacing(10)
 
+        header_row = QHBoxLayout()
+        header_row.setSpacing(10)
+
         header = QLabel("CHAT")
         header.setObjectName("SectionTitle")
-        layout.addWidget(header)
+        header_row.addWidget(header)
+        header_row.addStretch(1)
+
+        # Small orb + status, synced with the Home page orb via the
+        # shared event bus - no direct reference between the two.
+        self.mini_orb = OrbWidget(diameter=40)
+        header_row.addWidget(self.mini_orb, alignment=Qt.AlignVCenter)
+        self.mini_status = QLabel(STATE_CONFIG["idle"]["status_text"])
+        self.mini_status.setObjectName("StatLabel")
+        self.mini_orb.state_changed.connect(
+            lambda s: self.mini_status.setText(STATE_CONFIG[s]["status_text"])
+        )
+        header_row.addWidget(self.mini_status, alignment=Qt.AlignVCenter)
+
+        layout.addLayout(header_row)
 
         self.message_list = QListWidget()
         self.message_list.setObjectName("MessageList")
@@ -54,17 +73,24 @@ class ChatArea(QWidget):
 
         layout.addLayout(input_row)
 
-        self._add_message("Vector", "Hi! I'm the UI shell — no AI wired up yet.")
+        event_bus.subscribe(VOICE_TEXT_RECEIVED, lambda text: self._add_message("You", text))
+        event_bus.subscribe(AI_RESPONSE_READY, lambda text: self._add_message("Vector", text))
+
+        self._add_message(
+            "Vector",
+            "Hi! Try typing \"open chrome\", \"hello\", or \"what time is it\" — "
+            "or use the mic on the Home page.",
+        )
 
     def _on_send(self):
         text = self.input_box.text().strip()
         if not text:
             return
-        self._add_message("You", text)
-        self.message_sent.emit(text)
+        event_bus.publish(VOICE_TEXT_RECEIVED, text)
         self.input_box.clear()
 
     def _add_message(self, sender: str, text: str):
         item = QListWidgetItem(f"{sender}: {text}")
         self.message_list.addItem(item)
         self.message_list.scrollToBottom()
+

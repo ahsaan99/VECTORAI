@@ -3,8 +3,7 @@ app/ui/right_panel.py
 
 Right-hand panel showing live system stats (CPU / RAM / Battery / Network)
 and a notifications list. Uses psutil when available; otherwise falls
-back to placeholder values so the UI still runs standalone. Carries a
-faint edge glow to match the sidebar's holo-glass look.
+back to placeholder values so the UI still runs standalone.
 """
 
 from PySide6.QtCore import QTimer
@@ -13,6 +12,8 @@ from PySide6.QtWidgets import (
 )
 
 from app.ui.effects import add_glow
+from app.core.event_bus import event_bus
+from app.core.events import MIC_ERROR, AI_RESPONSE_READY
 
 try:
     import psutil
@@ -22,8 +23,6 @@ except ImportError:
 
 
 class StatRow(QWidget):
-    """A labeled progress bar, e.g. 'CPU  [######    ] 62%'."""
-
     def __init__(self, label: str, parent=None):
         super().__init__(parent)
         layout = QVBoxLayout(self)
@@ -82,17 +81,14 @@ class RightPanel(QWidget):
         self._seed_notifications()
         self._start_stat_updates()
 
-        # Subtle glow along the panel's edge, mirroring the sidebar
         add_glow(self, color="#00e5ff", blur=20, x_offset=-2, y_offset=0)
 
+        event_bus.subscribe(MIC_ERROR, lambda msg: self.add_notification(f"⚠ {msg}"))
+        event_bus.subscribe(AI_RESPONSE_READY, lambda msg: self.add_notification(f"🤖 {msg}"))
+
     def _seed_notifications(self):
-        placeholders = [
-            "Vector initialized.",
-            "No pending tasks.",
-        ]
-        for text in placeholders:
-            item = QListWidgetItem(text)
-            self.notifications.addItem(item)
+        for text in ("Vector initialized.", "No pending tasks."):
+            self.notifications.addItem(QListWidgetItem(text))
 
     def add_notification(self, text: str):
         self.notifications.insertItem(0, QListWidgetItem(text))
@@ -101,7 +97,7 @@ class RightPanel(QWidget):
         self._update_stats()
         timer = QTimer(self)
         timer.timeout.connect(self._update_stats)
-        timer.start(2000)  # refresh every 2 seconds
+        timer.start(2000)
         self._timer = timer
 
     def _update_stats(self):
@@ -115,7 +111,6 @@ class RightPanel(QWidget):
                 battery_pct = 100
             network_ok = True
         else:
-            # Fallback placeholder values when psutil isn't installed.
             cpu, ram, battery_pct = 0, 0, 100
             network_ok = True
 
