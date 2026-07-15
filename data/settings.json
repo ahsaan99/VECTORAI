@@ -1,0 +1,13 @@
+{
+  "theme": "holographic",
+  "username": "Boss",
+  "voice": {
+    "engine": "pyttsx3",
+    "rate": 175,
+    "volume": 1.0
+  },
+  "camera": {
+    "default": 0
+  },
+  "developer_mode": true
+}

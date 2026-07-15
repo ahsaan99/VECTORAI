@@ -1,16 +1,22 @@
 """
 app/core/app_manager.py
 
-The single object that owns plugin lifecycle. Vector's main.py/
-MainWindow creates one AppManager, calls load_plugins(), and from then
-on Voice (and later Vision, Tasks, Coding, ...) are just entries in
-app_manager.plugins - nothing else in the UI needs to know they exist,
-because every plugin wires itself to the shared event bus.
+The single object that owns plugin lifecycle plus the foundation
+services every plugin can assume exist: a database, disk logging, and
+conversation memory. AppManager is the composition root, so it's the
+one place allowed to import concrete services directly rather than
+only talking through the event bus - everything downstream of it
+still only knows about the bus.
 """
+
+from datetime import datetime, timezone
 
 from app.core.event_bus import event_bus
 from app.core.module_loader import discover_plugins
 from app.core.plugin_base import Plugin
+from app.core.database import Database
+from app.services.logger_service import LoggerService
+from app.services.memory_service import MemoryService
 
 
 class AppManager:
@@ -18,9 +24,20 @@ class AppManager:
         self.event_bus = event_bus
         self.plugins: dict[str, Plugin] = {}
 
+        # Foundation services, ready before any feature plugin loads.
+        self.database = Database()
+        self.logger_service = LoggerService()
+        self.memory_service = MemoryService(self.database)
+
     def register_plugin(self, plugin: Plugin) -> None:
         plugin.on_load(self)
         self.plugins[plugin.name] = plugin
+        self.database.execute(
+            "INSERT INTO plugins (name, version, enabled, loaded_at) VALUES (?, ?, 1, ?) "
+            "ON CONFLICT(name) DO UPDATE SET version=excluded.version, "
+            "enabled=1, loaded_at=excluded.loaded_at",
+            (plugin.name, plugin.version, datetime.now(timezone.utc).isoformat()),
+        )
 
     def load_plugins(self, package_name: str = "app.plugins") -> list[str]:
         """Discover and register every plugin in `package_name`.

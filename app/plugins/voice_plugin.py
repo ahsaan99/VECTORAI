@@ -15,17 +15,21 @@ wiring that lives inside those services, not here.
 """
 
 from app.core.plugin_base import Plugin
+from app.core.skill_registry import skill_registry
 from app.services.speech_service import SpeechService
 from app.services.microphone_service import MicrophoneService
 from app.services.assistant_service import AssistantService
 from app.services.tts_service import TTSService
+from app.skills import core_skills
 
 
 class VoicePlugin(Plugin):
     name = "voice"
-    version = "0.1.0"
+    version = "0.2.0"
 
     def on_load(self, app_manager) -> None:
+        core_skills.register(skill_registry)
+
         self.speech_service = SpeechService()
         self.microphone_service = MicrophoneService(self.speech_service)
         self.assistant_service = AssistantService()

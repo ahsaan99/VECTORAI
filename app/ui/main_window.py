@@ -28,6 +28,7 @@ from app.ui.styles import STYLESHEET
 from app.core.app_manager import AppManager
 from app.core.event_bus import event_bus
 from app.core.events import MIC_STARTED, MIC_STOPPED, MIC_ERROR
+from app.core.settings import settings
 
 
 class PlaceholderPage(QWidget):
@@ -68,7 +69,7 @@ class MainWindow(QMainWindow):
         stack_layout.addWidget(content)
         stack_layout.setCurrentWidget(content)
 
-        self.top_bar = TopBar(user_name="Boss")
+        self.top_bar = TopBar(user_name=settings.get("username", "Boss"))
         content_layout.addWidget(self.top_bar)
 
         body = QWidget()
@@ -159,7 +160,7 @@ class MainWindow(QMainWindow):
         self._position_dev_console()
 
     def keyPressEvent(self, event):
-        if event.key() == Qt.Key_F12:
+        if event.key() == Qt.Key_F12 and settings.get("developer_mode", True):
             self.dev_console.toggle()
         else:
             super().keyPressEvent(event)

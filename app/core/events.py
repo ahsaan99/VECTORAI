@@ -22,3 +22,6 @@ AI_RESPONSE_READY = "ai.response_ready"       # payload: text str
 # --- Text to speech ---
 TTS_STARTED = "tts.started"                   # payload: text str
 TTS_FINISHED = "tts.finished"
+
+# --- Settings ---
+SETTINGS_CHANGED = "settings.changed"         # payload: dotted_key str, value
